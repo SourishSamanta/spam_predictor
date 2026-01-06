@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>AI Spam Detector</title>
+
+    <style>
+        /* RESET */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #1e293b, #020617);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        /* MAIN CARD */
+        .container {
+            width: 420px;
+            padding: 30px;
+            border-radius: 18px;
+            background: linear-gradient(145deg,
+                    rgba(255, 255, 255, 0.08),
+                    rgba(255, 255, 255, 0.02));
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow:
+                0 0 30px rgba(99, 102, 241, 0.25),
+                inset 0 0 30px rgba(255, 255, 255, 0.05);
+            animation: fadeIn 1s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* HEADER */
+        h1 {
+            text-align: center;
+            font-size: 26px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #22d3ee, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p {
+            text-align: center;
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 25px;
+        }
+
+        /* TEXTAREA */
+        textarea {
+            width: 100%;
+            height: 110px;
+            resize: none;
+            padding: 14px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: white;
+            outline: none;
+            transition: 0.3s ease;
+            font-size: 14px;
+        }
+
+        textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        textarea:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.4);
+        }
+
+        /* BUTTON */
+        button {
+            width: 100%;
+            margin-top: 18px;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, #22d3ee, #6366f1);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.6);
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(34, 211, 238, 0.8);
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        /* RESULT */
+        #result {
+            margin-top: 22px;
+            padding: 14px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .spam {
+            background: linear-gradient(135deg, #ef4444, #f97316);
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+        }
+
+        .ham {
+            background: linear-gradient(135deg, #22c55e, #4ade80);
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.6);
+        }
+
+        /* LOADER */
+        .loader {
+            margin-top: 18px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 14px;
+            color: #38bdf8;
+        }
+
+        .spinner {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-top: 3px solid #38bdf8;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            opacity: 0.6;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1> <span>🤖</span> AI Spam Detector</h1>
+        <p>Powered by Machine Learning & NLP</p>
+
+        <textarea id="message" placeholder="Paste your message here..."></textarea>
+
+        <button onclick="checkSpam()">Analyze Message</button>
+
+        <div id="loader" class="loader">
+            <div class="spinner"></div>
+            <span>Analyzing message...</span>
+        </div>
+
+        <div id="result"></div>
+
+        <div class="footer">
+            Built with ML • TF-IDF • Logistic Regression
+        </div>
+    </div>
+
+    <script>
+        async function checkSpam() {
+            const msg = document.getElementById("message").value;
+            const resultBox = document.getElementById("result");
+            const loader = document.getElementById("loader");
+            const button = document.querySelector("button");
+
+            if (!msg.trim()) {
+                resultBox.style.display = "block";
+                resultBox.className = "spam";
+                resultBox.innerText = "⚠️ Please enter a message";
+                return;
+            }
+
+            // UI loading state
+            loader.style.display = "flex";
+            resultBox.style.display = "none";
+            button.disabled = true;
+            button.style.opacity = "0.6";
+
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message: msg })
+                });
+
+                const data = await response.json();
+
+                // Hide loader
+                loader.style.display = "none";
+                button.disabled = false;
+                button.style.opacity = "1";
+
+                // Show result
+                resultBox.style.display = "block";
+
+                if (data.prediction === "Spam") {
+                    resultBox.className = "spam";
+                    resultBox.innerText = "🚨 SPAM MESSAGE DETECTED";
+                } else {
+                    resultBox.className = "ham";
+                    resultBox.innerText = "✅ SAFE MESSAGE (HAM)";
+                }
+
+            } catch (error) {
+                loader.style.display = "none";
+                button.disabled = false;
+                button.style.opacity = "1";
+
+                resultBox.style.display = "block";
+                resultBox.className = "spam";
+                resultBox.innerText = "❌ Error connecting to server";
+            }
+        }
+    </script>
+
+
+</body>
+
+</html>
